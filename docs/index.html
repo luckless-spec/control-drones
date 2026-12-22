@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Control de drones</title>
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icono-192.png"><link rel="apple-touch-icon" href="icono-180.png">
+<meta name="apple-mobile-web-app-title" content="Drones"><meta name="theme-color" content="#1f5733">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="app.css">
+</head><body>
+<header>
+  <img src="escudo.png" alt="Escudo de los Agentes del Medio Natural, Junta de Extremadura">
+  <div><h1>Control de drones</h1><p id="estado" role="status">Cargando datos…</p></div>
+  <img src="logo.png" alt="Logo de la Unidad de Drones">
+</header>
+<nav id="nav" aria-label="Secciones"></nav>
+<main><div id="barra"></div><div id="vista"></div></main>
+<dialog id="ficha" aria-label="Ficha"></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="libs.js"></script>
+<script src="logica.js"></script>
+<script src="escaner.js"></script>
+<script src="excel.js"></script>
+<script src="importar.js"></script>
+<script src="local.js"></script>
+<script src="app.js"></script>
+</body></html>

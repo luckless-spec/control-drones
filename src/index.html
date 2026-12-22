@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Control de drones</title>
+<meta name="claude:search" content="Inventario de una flota de drones con sus mandos y baterías. Permite reasignar equipos, marcar averías con su acción de seguimiento, escanear números de serie con la cámara, consultar el historial y descargar un Excel. Tablero verde y blanco con una casilla por dron; también gestor de material o control de flota.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="app.css">
+</head><body>
+<header>
+  <img src="escudo.png" alt="Escudo de los Agentes del Medio Natural, Junta de Extremadura">
+  <div><h1>Control de drones</h1><p id="estado" role="status">Cargando datos…</p></div>
+  <img src="logo.png" alt="Logo de la Unidad de Drones">
+</header>
+<nav id="nav" aria-label="Secciones"></nav>
+<main><div id="barra"></div><div id="vista"></div></main>
+<dialog id="ficha" aria-label="Ficha"></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="logica.js"></script>
+<script src="escaner.js"></script>
+<script src="excel.js"></script>
+<script src="app.js"></script>
+</body></html>
