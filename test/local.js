@@ -17,6 +17,12 @@ const [, , LIB, OUT] = process.argv, WEB = path.join(__dirname, '../docs');
   red = false; await p.close(); p = await cx.newPage(); vig(p); await p.goto(url); await p.locator('.cas').first().waitFor(); a.equal(await p.locator('.cas').count(), 29);
   await p.locator('.cas', { hasText: /^10$/ }).click(); await p.selectOption('#c-asignado', 'Patrulla Badajoz 3'); await p.getByText('Guardado en este dispositivo').first().waitFor({ state: 'attached' }); await p.waitForTimeout(200);
   await p.reload(); await p.locator('.uni', { hasText: 'Patrulla Badajoz 3' }).getByRole('button', { name: /Dron 10,/ }).click();
+  // dron inutilizado: basta con marcarlo; se ve en Inicio, en Drones y en Averías, también al reabrir
+  await B('Cerrar').click(); await p.locator('.cas', { hasText: /^27$/ }).click(); await B('Marcar como inutilizada').click(); await B('Cerrar').click(); await p.locator('.cas.mal', { hasText: '27' }).waitFor();
+  await p.reload(); await p.locator('.cas.mal', { hasText: '27' }).click(); await p.selectOption('#av-accion', { index: 2 }); await p.fill('#av-nota', 'No arranca'); await B('Cerrar').click(); await p.waitForTimeout(200); await p.screenshot({ path: OUT + '/L6-inicio.png', fullPage: true });
+  await p.locator('nav button', { hasText: 'Drones' }).click(); const f27 = p.locator('.it.mal', { hasText: /^27/ }); a.equal(await f27.count(), 1); a.match(await f27.innerText(), /Mandar a servicio técnico[^]*Inutilizada/); await f27.scrollIntoViewIfNeeded(); await foto('L7-drones');
+  await p.locator('nav button', { hasText: 'Averías' }).click(); await p.getByText(/No arranca/).first().waitFor(); await p.locator('nav button', { hasText: 'Inicio' }).click();
+  await p.locator('.uni', { hasText: 'Patrulla Badajoz 3' }).getByRole('button', { name: /Dron 10,/ }).click();
   // número impreso leído dentro del móvil, sin red
   const e = await cx.newPage(); await e.setContent('<body style="margin:60px;background:#ddd"><div style="background:#fff;padding:40px;width:620px;font:28px Arial">Intelligent Flight Battery<br>Model: BWX260-5000<br><b style="font-size:38px">SN: 4ERPM3KEA7XYZ9</b><br>MADE IN CHINA</div>'); await e.screenshot({ path: OUT + '/etiqueta.png', clip: { x: 0, y: 0, width: 850, height: 420 } }); await e.close();
   await p.locator('dialog .it', { hasText: 'B-' }).nth(1).click(); await B('Escanear').click(); await p.setInputFiles('#s-foto', OUT + '/etiqueta.png'); await p.getByText(/Número leído|No se distingue|No se pudo/).waitFor({ timeout: 90000 });

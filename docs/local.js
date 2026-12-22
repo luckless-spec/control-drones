@@ -90,7 +90,7 @@ const Local = (() => {
   const instalada = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   const iphone = /iPhone|iPad/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   const instala = () => iphone && !instalada ? '<div class="nota"><strong>Instálala antes de cargar los datos.</strong><br>En Safari, pulsa Compartir y «Añadir a pantalla de inicio». Después ábrela desde el icono y carga allí el Excel: el icono y Safari guardan los datos por separado.</div>' : '';
-  const boton = (t, c = '') => `<label class="btn grande ${c}" for="x-file">${t}</label><input id="x-file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="position:absolute;width:1px;min-height:1px;height:1px;opacity:0;padding:0">`;
+  const boton = (t, c = '') => `<label class="btn grande ${c}" for="x-file">${t}</label><input id="x-file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="position:absolute;left:16px;width:1px;min-height:1px;height:1px;opacity:0;padding:0">`;
   let sinRed = false;
   const L_ = {
     bienvenida: () => `${instala()}<h2>Carga tus datos</h2><p>La app está vacía. Elige el Excel que descargaste con «Descargar Excel». Los datos se guardan solo en este dispositivo.</p>${boton('Cargar Excel', 'pri')}<button class="link" data-a="x-vacia">Empezar sin datos</button>`,
@@ -107,6 +107,11 @@ const Local = (() => {
     if (n === 'db') { try { meta = await leeDoc('meta') || meta; } catch { return null; } navigator.storage?.persist?.().catch(() => {}); return db; }
     return { sample, downloads }[n] ?? null;
   } };
+  if ('serviceWorker' in navigator && navigator.serviceWorker.controller) { // al llegar una versión nueva se recarga, salvo que haya una ficha abierta
+    let nueva = false; const recarga = () => { if (nueva && !document.querySelector('dialog[open]')) location.reload(); };
+    navigator.serviceWorker.addEventListener('controllerchange', () => { nueva = true; recarga(); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { recarga(); navigator.serviceWorker.getRegistration().then(r => r?.update()).catch(() => {}); } });
+  }
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => { sinRed = true; avisaA('flota/drones'); }).catch(() => {});
   return L_;
 })();

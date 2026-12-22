@@ -37,8 +37,8 @@ const mock = datos => {
   await B('Deshacer').click(); await pausa(); a.equal((await D('mandos', 'm004')).dron, 'd004');
   await p.check('#c-fts'); await pausa(); a.equal((await D('drones', 'd003')).fts, true); await p.locator('#c-ftsSerie').waitFor();
   // avería en batería
-  await p.locator('dialog .it', { hasText: 'B-014' }).click(); await B('Marcar como inutilizada').click(); await B('Guardar avería').click(); a.equal((await D('baterias', 'b014')).averia, null);
-  await p.selectOption('#av-accion', 'Mandar a servicio técnico'); await p.fill('#av-nota', '<img src=x onerror=alert(1)>'); await B('Guardar avería').click(); await pausa();
+  await p.locator('dialog .it', { hasText: 'B-014' }).click(); await B('Marcar como inutilizada').click(); await pausa(); a.equal((await D('baterias', 'b014')).averia.accion, '');
+  await p.selectOption('#av-accion', 'Mandar a servicio técnico'); await p.fill('#av-nota', '<img src=x onerror=alert(1)>'); await p.locator('#av-nota').blur(); await pausa(); a.match((await D('baterias', 'b014')).averia.nota, /onerror/);
   a.equal((await D('baterias', 'b014')).averia.accion, 'Mandar a servicio técnico'); await foto('4-averia');
   // escanear QR desde foto, duplicado, y número impreso
   await QR.toFile(OUT + '/qr.png', 'https://www.dji.com/qr?sn=4ERPM3MEA3TEST', { width: 500, margin: 6 });

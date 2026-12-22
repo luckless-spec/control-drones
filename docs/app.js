@@ -6,7 +6,7 @@ const UNO = { drones: 'Dron', mandos: 'Mando', baterias: 'Batería' };
 const LOCAL = typeof Local !== 'undefined' ? Local : null; // solo en la versión independiente
 let db, sample, downloads, conFotos = false;
 let base = { drones: null, mandos: null, baterias: null }, st = { drones: {}, mandos: {}, baterias: {} }, hist = [];
-let cola = [], enviando = false, tab = 'inicio', filtro = {}, pila = [], av = null, scan = null, verPass = false, vacio = false;
+let cola = [], enviando = false, tab = 'inicio', filtro = {}, pila = [], scan = null, verPass = false, vacio = false;
 
 /* ---------- guardar y sincronizar ---------- */
 const listo = () => L.COLS.every(c => base[c]);
@@ -79,7 +79,7 @@ const cuando = t => new Date(t).toLocaleString('es-ES', { dateStyle: 'short', ti
 function item(col, x) {
   const e = est(col, x), d = col === 'drones';
   const l2 = d ? `${esc(x.modelo)} · ${L.de(st, 'baterias', x.id).length} baterías${x.paracaidas ? ' · Paracaídas' : ''}${x.fts ? ' · FTS' : ''}` : esc(donde(x.dron));
-  return `<li><button class="it ${e}" data-a="abre" data-col="${col}" data-id="${esc(x.id)}"><b>${esc(d ? x.n : x.cod)}</b><span>${d ? esc(x.asignado) : serieH(x.serie)}<small>${l2}</small>${d ? `<small>${serieH(x.serie)}</small>` : `<small>${esc(x.modelo)}</small>`}${x.averia ? `<small><strong>${esc(x.averia.accion)}</strong></small>` : ''}</span>${etq(e)}</button></li>`;
+  return `<li><button class="it ${e}" data-a="abre" data-col="${col}" data-id="${esc(x.id)}"><b>${esc(d ? x.n : x.cod)}</b><span>${d ? esc(x.asignado) : serieH(x.serie)}<small>${l2}</small>${d ? `<small>${serieH(x.serie)}</small>` : `<small>${esc(x.modelo)}</small>`}${x.averia ? `<small><strong>${esc(accion(x))}</strong></small>` : ''}</span>${etq(e)}</button></li>`;
 }
 const histH = l => l.length ? `<ul class="hist">${l.map(h => `<li><time>${esc(cuando(h.t))}</time>${esc(h.txt)}</li>`).join('')}</ul>` : '<p>Aún no hay cambios anotados.</p>';
 
@@ -134,7 +134,7 @@ function pintaVista() {
       <h2>Excel</h2><p>Drones, mandos, baterías, averías e historial, con los datos de este momento. Incluye la columna de contraseñas.</p><button class="pri" data-a="excel">Descargar Excel</button>${LOCAL ? LOCAL.panel() : ''}`;
   } else if (tab === 'averias') {
     const l = L.COLS.flatMap(c => L.lista(st, c).filter(x => x.averia).map(x => [c, x]));
-    vista.innerHTML = l.length ? L.ACCIONES.map(a => { const g = l.filter(([, x]) => x.averia.accion === a); return g.length ? `<h2>${esc(a)}</h2><ul class="lista">${g.map(([c, x]) => item(c, x).replace('</span><span class="et', `<small>Desde el ${L.fecha(x.averia.desde)}${x.averia.nota ? ' · ' + esc(x.averia.nota) : ''}</small></span><span class="et`)).join('')}</ul>` : ''; }).join('') : '<h2>Ningún equipo inutilizado</h2><p>Para anotar una avería, abre el dron, mando o batería y pulsa «Marcar como inutilizada».</p>';
+    vista.innerHTML = l.length ? ['', ...L.ACCIONES].map(a => { const g = l.filter(([, x]) => x.averia.accion === a); return g.length ? `<h2>${esc(a || 'Falta elegir la acción')}</h2><ul class="lista">${g.map(([c, x]) => item(c, x).replace('</span><span class="et', `<small>Desde el ${L.fecha(x.averia.desde)}${x.averia.nota ? ' · ' + esc(x.averia.nota) : ''}</small></span><span class="et`)).join('')}</ul>` : ''; }).join('') : '<h2>Ningún equipo inutilizado</h2><p>Para anotar una avería, abre el dron, mando o batería y pulsa «Marcar como inutilizada».</p>';
   } else if (tab === 'series') vista.innerHTML = seriesH();
   else if (tab === 'historial') vista.innerHTML = '<h2>Historial de cambios</h2>' + histH(hist) + (hist.length >= 300 ? '<p>Se muestran los 300 últimos. El Excel incluye ' + (LOCAL ? 'todos' : 'hasta 1000') + '.</p>' : '');
   else { const l = filtra(tab); vista.innerHTML = `<p style="margin-top:12px">${l.length} de ${L.lista(st, tab).length}</p><ul class="lista">${l.map(x => item(tab, x)).join('')}</ul>`; }
@@ -144,13 +144,14 @@ function pintaVista() {
 const campo = (col, x, k, t, tipo = 'text') => `<label class="c">${t}<input id="c-${k}" type="${tipo}" data-c="${k}" value="${esc(x[k])}" autocomplete="off"></label>`;
 const serie = (col, x, k, t) => `<div class="ser">${campo(col, x, k, t).replace('<input', '<input autocapitalize="characters" spellcheck="false" placeholder="Pendiente"')}<button data-a="scan" data-col="${col}" data-id="${esc(x.id)}" data-k="${k}">Escanear</button></div>`;
 const check = (x, k, t) => `<label class="ch"><input id="c-${k}" type="checkbox" data-c="${k}"${x[k] ? ' checked' : ''}>${t}</label>`;
+const accion = x => x.averia.accion || 'Falta elegir la acción';
 function averiaH(x) {
-  const opc = `<label class="c">Acción a seguir<select id="av-accion"><option value="">Elige una acción…</option>${ops(L.ACCIONES.map(a => [a, a]), av?.accion)}</select></label><label class="c">Qué le pasa (opcional)<textarea id="av-nota">${esc(av?.nota)}</textarea></label>`;
-  if (av) return `<h3>Estado: Inutilizada</h3>${opc}<div class="fila"><button class="rojo" data-a="av-guarda">Guardar avería</button><button data-a="av-cancela">Cancelar</button></div>`;
-  if (x.averia) return `<div class="nota mal"><strong>Inutilizada</strong> desde el ${L.fecha(x.averia.desde)}<br>${esc(x.averia.accion)}${x.averia.nota ? '<br>' + esc(x.averia.nota) : ''}</div><div class="fila"><button data-a="av-edita">Cambiar acción</button><button class="pri" data-a="av-fin">Volver a operativa</button></div>`;
-  return '<div class="fila" style="margin-top:14px"><strong style="flex:1">Operativa</strong><button class="rojo" data-a="av-edita">Marcar como inutilizada</button></div>';
+  if (!x.averia) return '<div class="fila" style="margin-top:14px"><strong style="flex:1">Operativa</strong><button class="rojo" data-a="av-marca">Marcar como inutilizada</button></div>';
+  return `<div class="nota mal"><strong>Inutilizada</strong> desde el ${L.fecha(x.averia.desde)}</div>
+    <label class="c">Acción a seguir<select id="av-accion"${x.averia.accion ? '' : ' class="pide"'}>${x.averia.accion ? '' : '<option value="">Elige una acción…</option>'}${ops(L.ACCIONES.map(a => [a, a]), x.averia.accion)}</select></label>
+    <label class="c">Qué le pasa (opcional)<textarea id="av-nota">${esc(x.averia.nota)}</textarea></label><p>Se guarda solo.</p><button data-a="av-fin">Volver a operativa</button>`;
 }
-const mini = (col, x) => `<li><button class="it sin ${x.averia ? 'mal' : ''}" data-a="abre" data-col="${col}" data-id="${esc(x.id)}"><b>${esc(x.cod)}</b><span>${serieH(x.serie)}${x.averia ? `<small>${esc(x.averia.accion)}</small>` : ''}</span>${x.averia ? etq('mal') : ''}</button></li>`;
+const mini = (col, x) => `<li><button class="it sin ${x.averia ? 'mal' : ''}" data-a="abre" data-col="${col}" data-id="${esc(x.id)}"><b>${esc(x.cod)}</b><span>${serieH(x.serie)}${x.averia ? `<small>${esc(accion(x))}</small>` : ''}</span>${x.averia ? etq('mal') : ''}</button></li>`;
 const PAG = {
   drones(p, x) {
     const m = L.de(st, 'mandos', x.id), b = L.de(st, 'baterias', x.id), n = b.filter(y => !y.averia).length;
@@ -197,7 +198,7 @@ const PAG = {
   scan(p) {
     const x = st[p.col][p.id], sc = scan;
     return ['Escanear nº de serie', `<p><strong>${esc(nombre(p.col, p.id))}</strong>${p.k === 'paraSerie' ? ' · paracaídas' : p.k === 'ftsSerie' ? ' · FTS' : ''}${x[p.k] ? `<br>Ahora: <span class="mono">${esc(x[p.k])}</span>` : ''}</p>
-      <label class="btn grande pri" for="s-foto">Hacer foto a la etiqueta</label><input id="s-foto" type="file" accept="image/*" capture="environment" style="position:absolute;width:1px;min-height:1px;height:1px;opacity:0;padding:0">
+      <label class="btn grande pri" for="s-foto">Hacer foto a la etiqueta</label><input id="s-foto" type="file" accept="image/*" capture="environment" style="position:absolute;left:16px;width:1px;min-height:1px;height:1px;opacity:0;padding:0">
       ${navigator.mediaDevices?.getUserMedia && !sinCamara ? '<button class="grande" data-a="s-directo">Leer QR en directo</button>' : ''}
       <video id="s-video" playsinline muted hidden></video><p id="s-msg" class="${sc.msg ? 'nota' : ''}" role="status">${esc(sc.msg)}</p>
       ${sc.cand.map(c => `<button class="cand mono" data-a="s-usa" data-id="${esc(c)}">${esc(c)}</button>`).join('')}
@@ -229,12 +230,12 @@ function pinta(remoto, quieto) {
   if (remoto && pulsando) return pendiente = true; // no se cambia un botón mientras se está pulsando
   pintaNav(); pintaVista(); pintaEstado();
   if (!pila.length && ficha.open) ficha.close();
-  // no se redibuja la ficha mientras se escribe, se anota una avería o la cámara está abierta
-  if (pila.length && !quieto && !(remoto && (escribiendo() || av || pila.at(-1).t === 'scan' || pila.at(-1).t === 'nuevo'))) pintaFicha();
+  // no se redibuja la ficha mientras se escribe o la cámara está abierta
+  if (pila.length && !quieto && !(remoto && (escribiendo() || pila.at(-1).t === 'scan' || pila.at(-1).t === 'nuevo'))) pintaFicha();
 }
-function va(p) { pila.push(p); av = null; verPass = false; pintaFicha(); }
-function atras(n = 1) { Escaner.para(); pila.splice(-n); av = null; pintaFicha(); }
-ficha.addEventListener('close', () => { Escaner.para(); pila = []; av = null; verPass = false; delete ficha.dataset.p; const t = $('#toast'); if (ficha.contains(t)) document.body.append(t); });
+function va(p) { pila.push(p); verPass = false; pintaFicha(); }
+function atras(n = 1) { Escaner.para(); pila.splice(-n); pintaFicha(); }
+ficha.addEventListener('close', () => { Escaner.para(); pila = []; verPass = false; delete ficha.dataset.p; const t = $('#toast'); if (ficha.contains(t)) document.body.append(t); });
 
 /* ---------- acciones ---------- */
 const NOM = { serie: 'nº de serie', serie2: 'otro nº de serie', paraSerie: 'nº de serie del paracaídas', ftsSerie: 'nº de serie del FTS', paraCaduca: 'caducidad del paracaídas', activacion: 'fecha de activación', care: 'vigencia DJI Care', correo: 'correo', pass: 'contraseña', notas: 'observaciones', paracaidas: 'paracaídas', fts: 'FTS', dri: 'DRI' };
@@ -270,12 +271,10 @@ const HAZ = {
   va(b, p) { va({ t: b.dataset.t, col: 'drones', id: p.id }); },
   nuevo(b) { va({ t: 'nuevo', col: b.dataset.col, d: b.dataset.d }); },
   pass() { verPass = true; pintaFicha(); },
-  'av-edita'(b, p) { const a = st[p.col][p.id].averia; av = { accion: a?.accion || '', nota: a?.nota || '' }; pintaFicha(); $('#av-accion').focus(); },
-  'av-cancela'() { av = null; pintaFicha(); },
-  'av-guarda'(b, p) {
-    if (!av.accion) { avisa('Elige la acción a seguir.'); return $('#av-accion').focus(); }
-    const x = st[p.col][p.id], a = { accion: av.accion, nota: av.nota.trim(), desde: x.averia?.desde || L.hoyISO() }; av = null;
-    cambia({ [p.col]: { [p.id]: { averia: a } } }, `${nombre(p.col, p.id)}: Inutilizada · ${a.accion}${a.nota ? ' · ' + a.nota : ''}`, [p.id, x.dron].filter(Boolean));
+  'av-marca'(b, p) {
+    const x = st[p.col][p.id];
+    cambia({ [p.col]: { [p.id]: { averia: { accion: '', nota: '', desde: L.hoyISO() } } } }, `${nombre(p.col, p.id)}: Inutilizada`, [p.id, x.dron].filter(Boolean));
+    ficha.scrollTop = 0; $('#av-accion').focus();
   },
   'av-fin'(b, p) { const x = st[p.col][p.id]; cambia({ [p.col]: { [p.id]: { averia: null } } }, `${nombre(p.col, p.id)}: vuelve a estar operativa`, [p.id, x.dron].filter(Boolean)); },
   mando(b, p) {
@@ -365,13 +364,15 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-a]')
 document.addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'f-q') { filtro.q = t.value; pintaVista(); }
-  if (t.id === 'av-nota' && av) av.nota = t.value;
   if (t.id === 's-val' && scan) scan.val = t.value;
 });
 document.addEventListener('change', e => {
   const t = e.target, p = pila.at(-1);
   if (/^f-[ame]$/.test(t.id)) { filtro[t.id[2]] = t.value; pintaVista(); }
-  else if (t.id === 'av-accion' && av) av.accion = t.value;
+  else if (/^av-/.test(t.id) && p) {
+    const x = st[p.col][p.id], k = t.id.slice(3), v = t.value.trim(); if (!x.averia || x.averia[k] === v) return;
+    cambia({ [p.col]: { [p.id]: { averia: { ...x.averia, [k]: v } } } }, `${nombre(p.col, p.id)}: Inutilizada · ${k === 'nota' ? v || 'sin detalle' : v}`, [p.id, x.dron].filter(Boolean), { quieto: k === 'nota' });
+  }
   else if (t.id === 's-foto') { if (t.files[0]) foto(t.files[0]); }
   else if (t.id === 'x-file') { if (t.files[0]) importa(t.files[0]); t.value = ''; }
   else if (t.dataset.c && p) {

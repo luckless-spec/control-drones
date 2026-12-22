@@ -7,7 +7,7 @@ async function creaExcel(st, historial) {
   let logos = null; try { logos = [await img('escudo.png'), await img('logo.png')]; } catch { /* sin logos si no hay red */ }
   const nd = id => id && st.drones[id] ? st.drones[id].n : '';
   const ref = id => { const x = st.drones[id] || st.mandos[id] || st.baterias[id]; return x && (x.cod || 'Dron ' + x.n); };
-  const av = x => x.averia ? ['Inutilizada', x.averia.accion, dia(x.averia.desde), x.averia.nota] : ['Operativa', '', '', ''];
+  const av = x => x.averia ? ['Inutilizada', x.averia.accion || 'Falta elegir la acción', dia(x.averia.desde), x.averia.nota] : ['Operativa', '', '', ''];
   const AV = [['ESTADO', 13], ['ACCIÓN', 44], ['DESDE', 12], ['DETALLE AVERÍA', 34]];
   function hoja(nombre, cols, filas) {
     const ws = wb.addWorksheet(nombre, { views: [{ state: 'frozen', ySplit: 3 }], pageSetup: { orientation: 'landscape', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0, printTitlesRow: '3:3' } });

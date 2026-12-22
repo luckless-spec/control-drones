@@ -4,7 +4,7 @@ const ExcelJS = require(process.env.LIB + '/exceljs'); globalThis.L = require('.
 globalThis.Escaner = { carga: async () => {} }; globalThis.fetch = async () => { throw 0; };
 const creaExcel = vm.runInThisContext(fs.readFileSync(__dirname + '/../src/excel.js', 'utf8') + ';creaExcel'), lee = require('../web/importar.js');
 const st = structuredClone(require('./ejemplo.js')), av = { accion: L.ACCIONES[2], desde: '2026-12-01', nota: 'hélice, <b>rota</b>' };
-st.drones.d005.averia = av; st.baterias.b014.averia = av; st.baterias.b020.dron = null; st.mandos.m007.dron = null; st.drones.d003.fts = true; st.drones.d003.ftsSerie = 'FTSEJEMPLO12'; st.drones.d025.paraSerie = 'PARAEJEMPLO1'; st.drones.d009.notas = 'línea 1\nlínea 2';
+st.drones.d005.averia = av; st.baterias.b014.averia = av; st.baterias.b015.averia = { accion: '', desde: '2026-12-02', nota: '' }; st.baterias.b020.dron = null; st.mandos.m007.dron = null; st.drones.d003.fts = true; st.drones.d003.ftsSerie = 'FTSEJEMPLO12'; st.drones.d025.paraSerie = 'PARAEJEMPLO1'; st.drones.d009.notas = 'línea 1\nlínea 2';
 const hist = [{ id: 'a', t: Date.UTC(2026, 11, 20, 10, 30), txt: 'Dron 3: prueba', refs: ['d003', 'b014'] }];
 const abre = async b => { const w = new ExcelJS.Workbook(); await w.xlsx.load(b); return w; };
 test('ida y vuelta sin pérdidas', async () => {

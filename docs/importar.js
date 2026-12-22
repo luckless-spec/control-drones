@@ -26,6 +26,7 @@ function leeLibro(wb) {
   const averia = (f, donde) => {
     if (clave(f.v('ESTADO')) !== 'INUTILIZADA') return null;
     const s = clave(f.v('ACCIÓN')), a = L.ACCIONES.find(x => clave(x) === s); let nota = txt(f.v('DETALLE AVERÍA'));
+    if (!s || s === clave('Falta elegir la acción')) return { accion: '', desde: iso(f.v('DESDE')) || L.hoyISO(), nota };
     if (!a) { avisos.push(`${donde}: acción «${txt(f.v('ACCIÓN'))}» desconocida; revísala.`); nota = [txt(f.v('ACCIÓN')), nota].filter(Boolean).join(' · '); }
     return { accion: a || L.ACCIONES[0], desde: iso(f.v('DESDE')) || L.hoyISO(), nota };
   };
