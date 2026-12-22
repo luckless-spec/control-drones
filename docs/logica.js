@@ -72,10 +72,14 @@
     return [...m].filter(([, e]) => e.length > 1).map(([serie, equipos]) => ({ serie, equipos }));
   }
 
-  // 'mal' = inutilizado; 'aviso' = vuela, pero le falla el mando o alguna batería
+  // Paracaídas y FTS que lleva un dron. Su avería se guarda en el propio dron, aparte de la de la aeronave.
+  const EXTRAS = [['paracaidas', 'paraAveria', 'paraSerie', 'Paracaídas'], ['fts', 'ftsAveria', 'ftsSerie', 'FTS']];
+  const extras = d => EXTRAS.filter(e => d?.[e[0]]).map(([, k, s, nombre]) => ({ k, nombre, serie: d[s], averia: d[k] || null }));
+
+  // 'mal' = inutilizado; 'aviso' = la aeronave está bien, pero falla el mando, una batería, el paracaídas o el FTS
   function estadoDron(st, id) {
     if (st.drones[id]?.averia) return 'mal';
-    return [...de(st, 'mandos', id), ...de(st, 'baterias', id)].some(x => x.averia) ? 'aviso' : 'ok';
+    return [...de(st, 'mandos', id), ...de(st, 'baterias', id), ...extras(st.drones[id])].some(x => x.averia) ? 'aviso' : 'ok';
   }
 
   // Pone un mando a un dron. Si se intercambia, el otro dron recibe el mando que éste tenía; si no, pasa a la reserva.
@@ -108,6 +112,6 @@
     return r.sort((a, b) => a.dias - b.dias);
   }
 
-  const L = { ASIGNACIONES, ACCIONES, MODELOS, COLS, lista, de, aplica, inverso, normaliza, seriales, fiable, duplicado, duplicados, estadoDron, cambiaMando, nuevoId, hoyISO, dias, fecha, avisos };
+  const L = { ASIGNACIONES, ACCIONES, MODELOS, COLS, lista, de, aplica, inverso, normaliza, seriales, fiable, duplicado, duplicados, extras, estadoDron, cambiaMando, nuevoId, hoyISO, dias, fecha, avisos };
   if (typeof module !== 'undefined') module.exports = L; else G.L = L;
 })(globalThis);

@@ -23,12 +23,12 @@ function leeLibro(wb) {
   const modelo = (x, donde) => { const s = clave(x), m = /350/.test(s) ? 'Matrice 350 RTK' : /4\s?TD/.test(s) ? 'Matrice 4TD' : /MAVIC|3T/.test(s) ? 'Mavic 3T' : null; if (!m) avisos.push(`${donde}: modelo «${txt(x)}» desconocido; se pone Mavic 3T.`); return m || 'Mavic 3T'; };
   const UNIDADES = L.ASIGNACIONES.flatMap(g => g[1]);
   const unidad = (x, donde) => { const s = clave(x), u = UNIDADES.find(a => clave(a) === s) || UNIDADES.find(a => clave(a) === 'UTV ' + s); if (!u) avisos.push(`${donde}: unidad «${txt(x)}» desconocida; se pone Sección de Coordinación.`); return u || 'Sección de Coordinación'; };
-  const averia = (f, donde) => {
-    if (clave(f.v('ESTADO')) !== 'INUTILIZADA') return null;
-    const s = clave(f.v('ACCIÓN')), a = L.ACCIONES.find(x => clave(x) === s); let nota = txt(f.v('DETALLE AVERÍA'));
-    if (!s || s === clave('Falta elegir la acción')) return { accion: '', desde: iso(f.v('DESDE')) || L.hoyISO(), nota };
-    if (!a) { avisos.push(`${donde}: acción «${txt(f.v('ACCIÓN'))}» desconocida; revísala.`); nota = [txt(f.v('ACCIÓN')), nota].filter(Boolean).join(' · '); }
-    return { accion: a || L.ACCIONES[0], desde: iso(f.v('DESDE')) || L.hoyISO(), nota };
+  const averia = (f, donde, suf = '') => {
+    if (clave(f.v('ESTADO' + suf)) !== 'INUTILIZADA') return null;
+    const s = clave(f.v('ACCIÓN' + suf)), a = L.ACCIONES.find(x => clave(x) === s); let nota = txt(f.v('DETALLE' + (suf || ' AVERÍA')));
+    if (!s || s === clave('Falta elegir la acción')) return { accion: '', desde: iso(f.v('DESDE' + suf)) || L.hoyISO(), nota };
+    if (!a) { avisos.push(`${donde}: acción «${txt(f.v('ACCIÓN' + suf))}» desconocida; revísala.`); nota = [txt(f.v('ACCIÓN' + suf)), nota].filter(Boolean).join(' · '); }
+    return { accion: a || L.ACCIONES[0], desde: iso(f.v('DESDE' + suf)) || L.hoyISO(), nota };
   };
   const hd = filas('Control_UAS'), hm = filas('Mandos'), hb = filas('Baterías');
   if (!hd || !hm || !hb) throw new Error('Este archivo no es el Excel de la app: faltan las hojas Control_UAS, Mandos o Baterías. Descárgalo desde el botón «Descargar Excel» y no cambies los nombres de las hojas.');
@@ -38,7 +38,7 @@ function leeLibro(wb) {
     if (!(n > 0)) { avisos.push(`${d}: sin número de dron; no se carga.`); continue; }
     if (porN[n]) { avisos.push(`${d}: el dron ${n} está repetido; se conserva el primero.`); continue; }
     const id = porN[n] = 'd' + String(n).padStart(3, '0'), q = 'Dron ' + n;
-    drones[id] = { n, modelo: modelo(f.v('MODELO'), q), serie: L.normaliza(txt(f.v('Nº SERIE AERONAVE'))), serie2: L.normaliza(txt(f.v('OTRO Nº SERIE'))), asignado: unidad(f.v('ASIGNADO A'), q), activacion: iso(f.v('FECHA ACTIVACIÓN')), correo: txt(f.v('CORREO ACTIVACIÓN')), care: iso(f.v('VIGENCIA DJI CARE')), dri: si(f.v('DRI ACTIVADO')), pass: txt(f.v('PASSWORD ACTIVACIÓN')), paracaidas: si(f.v('PARACAÍDAS')), paraSerie: L.normaliza(txt(f.v('Nº SERIE PARACAÍDAS'))), paraCaduca: iso(f.v('CADUCIDAD PARACAÍDAS')), fts: si(f.v('FTS')), ftsSerie: L.normaliza(txt(f.v('Nº SERIE FTS'))), averia: averia(f, q), notas: txt(f.v('OBSERVACIONES')) };
+    drones[id] = { n, modelo: modelo(f.v('MODELO'), q), serie: L.normaliza(txt(f.v('Nº SERIE AERONAVE'))), serie2: L.normaliza(txt(f.v('OTRO Nº SERIE'))), asignado: unidad(f.v('ASIGNADO A'), q), activacion: iso(f.v('FECHA ACTIVACIÓN')), correo: txt(f.v('CORREO ACTIVACIÓN')), care: iso(f.v('VIGENCIA DJI CARE')), dri: si(f.v('DRI ACTIVADO')), pass: txt(f.v('PASSWORD ACTIVACIÓN')), paracaidas: si(f.v('PARACAÍDAS')), paraSerie: L.normaliza(txt(f.v('Nº SERIE PARACAÍDAS'))), paraCaduca: iso(f.v('CADUCIDAD PARACAÍDAS')), fts: si(f.v('FTS')), ftsSerie: L.normaliza(txt(f.v('Nº SERIE FTS'))), averia: averia(f, q), paraAveria: averia(f, q + ' (paracaídas)', ' PARACAÍDAS'), ftsAveria: averia(f, q + ' (FTS)', ' FTS'), notas: txt(f.v('OBSERVACIONES')) };
   }
   const refs = {};
   for (const id in drones) refs['DRON ' + drones[id].n] = id;

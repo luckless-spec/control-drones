@@ -83,13 +83,16 @@ const cuando = t => new Date(t).toLocaleString('es-ES', { dateStyle: 'short', ti
 function item(col, x) {
   const e = est(col, x), d = col === 'drones';
   const l2 = d ? `${esc(x.modelo)} · ${L.de(st, 'baterias', x.id).length} baterías${x.paracaidas ? ' · Paracaídas' : ''}${x.fts ? ' · FTS' : ''}` : esc(donde(x.dron));
-  return `<li><button class="it ${e}" data-a="abre" data-col="${col}" data-id="${esc(x.id)}"><b>${esc(d ? x.n : x.cod)}</b><span>${d ? esc(x.asignado) : serieH(x.serie)}<small>${l2}</small>${d ? `<small>${serieH(x.serie)}</small>` : `<small>${esc(x.modelo)}</small>`}${x.averia ? `<small><strong>${esc(accion(x))}</strong></small>` : ''}${repeH(x.id)}</span>${etq(e)}</button></li>`;
+  return `<li><button class="it ${e}" data-a="abre" data-col="${col}" data-id="${esc(x.id)}"><b>${esc(d ? x.n : x.cod)}</b><span>${d ? esc(x.asignado) : serieH(x.serie)}<small>${l2}</small>${d ? `<small>${serieH(x.serie)}</small>` : `<small>${esc(x.modelo)}</small>`}${x.averia ? `<small><strong>${esc(accion(x))}</strong></small>` : ''}${d ? L.extras(x).filter(v => v.averia).map(v => `<small class="repe">${v.nombre}: ${esc(accion(v))}</small>`).join('') : ''}${repeH(x.id)}</span>${etq(e)}</button></li>`;
 }
 const histH = l => l.length ? `<ul class="hist">${l.map(h => `<li><time>${esc(cuando(h.t))}</time>${esc(h.txt)}</li>`).join('')}</ul>` : '<p>Aún no hay cambios anotados.</p>';
 
 /* ---------- pantallas ---------- */
+// Todo lo inutilizado, con los paracaídas y FTS averiados como equipos aparte
+const averias = () => L.COLS.flatMap(c => L.lista(st, c).flatMap(x => [...(x.averia ? [{ c, x, averia: x.averia }] : []), ...(c === 'drones' ? L.extras(x).filter(v => v.averia).map(v => ({ c, x, extra: v, averia: v.averia })) : [])]));
+const itemExtra = (x, v) => `<li><button class="it mal" data-a="abre" data-col="drones" data-id="${esc(x.id)}"><b>${esc(x.n)}</b><span>${v.nombre}<small>${esc(donde(x.id))}</small><small>${serieH(v.serie)}</small></span>${etq('mal')}</button></li>`;
 function pintaNav() {
-  const n = L.COLS.flatMap(c => L.lista(st, c)).filter(x => x.averia).length;
+  const n = averias().length;
   $('#nav').innerHTML = TABS.map(([k, t]) => `<button data-a="tab" data-id="${k}"${k === tab ? ' aria-current="page"' : ''}>${t}${k === 'averias' && n ? `<b>${n}</b>` : ''}</button>`).join('');
 }
 function pintaBarra() {
@@ -120,7 +123,7 @@ function seriesH() {
     filaS('drones', d.id, 'Aeronave', d.serie, d.averia), d.serie2 ? filaS('drones', d.id, 'Otro nº de serie', d.serie2, d.averia) : '',
     ...L.de(st, 'mandos', d.id).map(m => filaS('mandos', m.id, 'Mando ' + m.cod, m.serie, m.averia)),
     ...L.de(st, 'baterias', d.id).map(b => filaS('baterias', b.id, 'Batería ' + b.cod, b.serie, b.averia)),
-    d.paracaidas ? filaS('drones', d.id, 'Paracaídas', d.paraSerie, d.averia) : '', d.fts ? filaS('drones', d.id, 'FTS', d.ftsSerie, d.averia) : ''].join('')}</ul></section>`).join('')
+    d.paracaidas ? filaS('drones', d.id, 'Paracaídas', d.paraSerie, d.averia || d.paraAveria) : '', d.fts ? filaS('drones', d.id, 'FTS', d.ftsSerie, d.averia || d.ftsAveria) : ''].join('')}</ul></section>`).join('')
     + (suelto.length ? `<section class="grupo"><h3>En reserva</h3><ul>${suelto.join('')}</ul></section>` : '') + (ds.length || suelto.length ? '' : '<p>No hay ningún equipo con esa búsqueda.</p>');
 }
 function pintaVista() {
@@ -131,14 +134,14 @@ function pintaVista() {
     const num = (k, t) => `<div><strong>${c[k].length - malos(c[k])}</strong>${t}<br>${malos(c[k]) ? `<em>${malos(c[k])} inutilizada${malos(c[k]) > 1 ? 's' : ''}</em>` : ''}</div>`;
     const aviso = L.avisos(st, L.hoyISO());
     vista.innerHTML = `${LOCAL ? LOCAL.recordatorio() : ''}${repes.length ? `<div class="nota mal" id="repes"><strong>${repes.length === 1 ? 'Hay un número de serie repetido' : `Hay ${repes.length} números de serie repetidos`}</strong>${repes.map(r => `<br><span class="mono">${esc(r.serie)}</span>: ${r.equipos.map(e => `<button class="link" data-a="abre" data-col="${e.col}" data-id="${esc(e.id)}">${esc(nombre(e.col, e.id))}</button>`).join(' y ')}`).join('')}</div>` : ''}<div class="nums">${num('drones', 'drones operativos')}${num('mandos', 'mandos operativos')}${num('baterias', 'baterías operativas')}</div>
-      <button class="grande" data-a="tab" data-id="series" style="margin:0 0 18px">Ver todos los números de serie</button>
+      ${Object.values(NOMX).map(n => [n, averias().filter(v => v.extra?.nombre === n).length]).filter(v => v[1]).map(([n, k]) => `<p class="repe">${n}: ${k} inutilizada${k > 1 ? 's' : ''}</p>`).join('')}<button class="grande" data-a="tab" data-id="series" style="margin:0 0 18px">Ver todos los números de serie</button>
       <div class="tablero">${L.ASIGNACIONES.flatMap(g => g[1]).map(a => { const l = c.drones.filter(d => d.asignado === a); return `<section class="uni${l.length > 4 ? ' gr' : ''}"><h3>${esc(a)}</h3><div>${l.map(d => { const e = L.estadoDron(st, d.id); return `<button class="cas ${e}" data-a="abre" data-col="drones" data-id="${esc(d.id)}" aria-label="Dron ${esc(d.n)}, ${e === 'mal' ? 'inutilizada' : e === 'aviso' ? 'con avería parcial' : 'operativa'}">${esc(d.n)}</button>`; }).join('') || '<span>Sin drones</span>'}</div></section>`; }).join('')}</div>
       ${aviso.length ? `<h2>Caducidades</h2><ul class="lista">${aviso.map(x => `<li><button class="it sin ${x.dias < 0 ? 'mal' : ''}" data-a="abre" data-col="drones" data-id="${esc(x.id)}"><b>${esc(x.n)}</b><span>${x.que} · ${L.fecha(x.fecha)}</span><span class="et ${x.dias < 0 ? 'mal' : 'aviso'}">${x.dias < 0 ? 'Caducado' : x.dias === 0 ? 'Hoy' : 'Quedan ' + x.dias + ' días'}</span></button></li>`).join('')}</ul>` : ''}
       ${sin ? `<h2>Números de serie</h2><p>Quedan ${sin} equipos sin número de serie.</p><button data-a="pendientes">Ver baterías pendientes</button>` : ''}
       <h2>Excel</h2><p>Drones, mandos, baterías, averías e historial, con los datos de este momento. Incluye la columna de contraseñas.</p><button class="pri" data-a="excel">Descargar Excel</button>${LOCAL ? LOCAL.panel() : ''}`;
   } else if (tab === 'averias') {
-    const l = L.COLS.flatMap(c => L.lista(st, c).filter(x => x.averia).map(x => [c, x]));
-    vista.innerHTML = l.length ? ['', ...L.ACCIONES].map(a => { const g = l.filter(([, x]) => x.averia.accion === a); return g.length ? `<h2>${esc(a || 'Falta elegir la acción')}</h2><ul class="lista">${g.map(([c, x]) => item(c, x).replace('</span><span class="et', `<small>Desde el ${L.fecha(x.averia.desde)}${x.averia.nota ? ' · ' + esc(x.averia.nota) : ''}</small></span><span class="et`)).join('')}</ul>` : ''; }).join('') : '<h2>Ningún equipo inutilizado</h2><p>Para anotar una avería, abre el dron, mando o batería y pulsa «Marcar como inutilizada».</p>';
+    const l = averias();
+    vista.innerHTML = l.length ? ['', ...L.ACCIONES].map(a => { const g = l.filter(v => v.averia.accion === a); return g.length ? `<h2>${esc(a || 'Falta elegir la acción')}</h2><ul class="lista">${g.map(({ c, x, extra, averia: v }) => (extra ? itemExtra(x, extra) : item(c, x)).replace('</span><span class="et', () => `<small>Desde el ${L.fecha(v.desde)}${v.nota ? ' · ' + esc(v.nota) : ''}</small></span><span class="et`)).join('')}</ul>` : ''; }).join('') : '<h2>Ningún equipo inutilizado</h2><p>Para anotar una avería, abre el dron, mando o batería y pulsa «Marcar como inutilizada». El paracaídas y el FTS se marcan en la ficha de su dron.</p>';
   } else if (tab === 'series') vista.innerHTML = seriesH();
   else if (tab === 'historial') vista.innerHTML = '<h2>Historial de cambios</h2>' + histH(hist) + (hist.length >= 300 ? '<p>Se muestran los 300 últimos. El Excel incluye ' + (LOCAL ? 'todos' : 'hasta 1000') + '.</p>' : '');
   else { const l = filtra(tab); vista.innerHTML = `<p style="margin-top:12px">${l.length} de ${L.lista(st, tab).length}</p><ul class="lista">${l.map(x => item(tab, x)).join('')}</ul>`; }
@@ -149,11 +152,15 @@ const campo = (col, x, k, t, tipo = 'text') => `<label class="c">${t}<input id="
 const serie = (col, x, k, t) => `<div class="ser">${campo(col, x, k, t).replace('<input', '<input autocapitalize="characters" spellcheck="false" placeholder="Pendiente"')}<button data-a="scan" data-col="${col}" data-id="${esc(x.id)}" data-k="${k}">Escanear</button></div>`;
 const check = (x, k, t) => `<label class="ch"><input id="c-${k}" type="checkbox" data-c="${k}"${x[k] ? ' checked' : ''}>${t}</label>`;
 const accion = x => x.averia.accion || 'Falta elegir la acción';
-function averiaH(x) {
-  if (!x.averia) return '<div class="fila" style="margin-top:14px"><strong style="flex:1">Operativa</strong><button class="rojo" data-a="av-marca">Marcar como inutilizada</button></div>';
-  return `<div class="nota mal"><strong>Inutilizada</strong> desde el ${L.fecha(x.averia.desde)}</div>
-    <label class="c">Acción a seguir<select id="av-accion"${x.averia.accion ? '' : ' class="pide"'}>${x.averia.accion ? '' : '<option value="">Elige una acción…</option>'}${ops(L.ACCIONES.map(a => [a, a]), x.averia.accion)}</select></label>
-    <label class="c">Qué le pasa (opcional)<textarea id="av-nota">${esc(x.averia.nota)}</textarea></label><p>Se guarda solo.</p><button data-a="av-fin">Volver a operativa</button>`;
+// k = 'averia' para el equipo; 'paraAveria' o 'ftsAveria' para el paracaídas o el FTS que lleva el dron
+const NOMX = { paraAveria: 'Paracaídas', ftsAveria: 'FTS' };
+const nomAv = (p, k) => (NOMX[k] ? NOMX[k] + ' del ' + nombre(p.col, p.id).toLowerCase() : nombre(p.col, p.id));
+function averiaH(x, k = 'averia') {
+  const v = x[k], suf = k === 'averia' ? '' : '-' + k, que = NOMX[k] ? NOMX[k] + ': ' : '';
+  if (!v) return `<div class="fila" style="margin-top:14px"><strong style="flex:1">${que}Operativa</strong><button class="rojo" data-a="av-marca" data-k="${k}">Marcar ${NOMX[k] || ''} como inutilizada</button></div>`.replace('Marcar  como', 'Marcar como').replace('Marcar Paracaídas', 'Marcar paracaídas');
+  return `<div class="nota mal"><strong>${que}Inutilizada</strong> desde el ${L.fecha(v.desde)}</div>
+    <label class="c">Acción a seguir<select id="av-accion${suf}" data-av="accion" data-k="${k}"${v.accion ? '' : ' class="pide"'}>${v.accion ? '' : '<option value="">Elige una acción…</option>'}${ops(L.ACCIONES.map(a => [a, a]), v.accion)}</select></label>
+    <label class="c">Qué le pasa (opcional)<textarea id="av-nota${suf}" data-av="nota" data-k="${k}">${esc(v.nota)}</textarea></label><p>Se guarda solo.</p><button data-a="av-fin" data-k="${k}">${NOMX[k] ? NOMX[k] + ': volver' : 'Volver'} a operativa</button>`;
 }
 const mini = (col, x) => `<li><button class="it sin ${x.averia ? 'mal' : ''}" data-a="abre" data-col="${col}" data-id="${esc(x.id)}"><b>${esc(x.cod)}</b><span>${serieH(x.serie)}${x.averia ? `<small>${esc(accion(x))}</small>` : ''}${repeH(x.id)}</span>${x.averia ? etq('mal') : ''}</button></li>`;
 const PAG = {
@@ -164,7 +171,7 @@ const PAG = {
       <h3>Mando</h3><ul class="lista">${m.map(y => mini('mandos', y)).join('') || '<li>Sin mando asignado</li>'}</ul><button data-a="va" data-t="elige-mando">Cambiar mando</button>
       <h3>Baterías: ${b.length}${n < b.length ? ` (${n} operativas)` : ''}</h3><ul class="lista">${b.map(y => mini('baterias', y)).join('') || '<li>Sin baterías</li>'}</ul><button data-a="va" data-t="mas-baterias">Añadir baterías</button>
       <hr><h3>Números de serie</h3>${serie('drones', x, 'serie', 'Aeronave')}${serie('drones', x, 'serie2', 'Otro nº de serie')}
-      <hr><h3>Equipamiento</h3>${check(x, 'paracaidas', 'Paracaídas')}${x.paracaidas ? serie('drones', x, 'paraSerie', 'Nº de serie del paracaídas') + campo('drones', x, 'paraCaduca', 'Caducidad del paracaídas', 'date') : ''}${check(x, 'fts', 'FTS')}${x.fts ? serie('drones', x, 'ftsSerie', 'Nº de serie del FTS') : ''}
+      <hr><h3>Equipamiento</h3>${check(x, 'paracaidas', 'Paracaídas')}${x.paracaidas ? serie('drones', x, 'paraSerie', 'Nº de serie del paracaídas') + campo('drones', x, 'paraCaduca', 'Caducidad del paracaídas', 'date') + averiaH(x, 'paraAveria') : ''}${check(x, 'fts', 'FTS')}${x.fts ? serie('drones', x, 'ftsSerie', 'Nº de serie del FTS') + averiaH(x, 'ftsAveria') : ''}
       <hr><h3>Activación</h3><div class="dos">${campo('drones', x, 'activacion', 'Fecha de activación', 'date')}${campo('drones', x, 'care', 'Vigencia DJI Care', 'date')}${campo('drones', x, 'correo', 'Correo', 'email')}
       <label class="c">Contraseña${verPass ? `<input id="c-pass" data-c="pass" autocomplete="off" value="${esc(x.pass)}">` : '<button data-a="pass" style="display:flex;width:100%">Mostrar</button>'}</label></div>${check(x, 'dri', 'DRI activado')}`];
   },
@@ -276,12 +283,13 @@ const HAZ = {
   va(b, p) { va({ t: b.dataset.t, col: 'drones', id: p.id }); },
   nuevo(b) { va({ t: 'nuevo', col: b.dataset.col, d: b.dataset.d }); },
   pass() { verPass = true; pintaFicha(); },
-  'av-marca'(b, p) {
+  'av-marca'({ dataset: { k } }, p) {
     const x = st[p.col][p.id];
-    cambia({ [p.col]: { [p.id]: { averia: { accion: '', nota: '', desde: L.hoyISO() } } } }, `${nombre(p.col, p.id)}: Inutilizada`, [p.id, x.dron].filter(Boolean));
-    ficha.scrollTop = 0; $('#av-accion').focus();
+    cambia({ [p.col]: { [p.id]: { [k]: { accion: '', nota: '', desde: L.hoyISO() } } } }, `${nomAv(p, k)}: Inutilizada`, [p.id, x.dron].filter(Boolean));
+    if (k === 'averia') ficha.scrollTop = 0;
+    $('#av-accion' + (k === 'averia' ? '' : '-' + k)).focus();
   },
-  'av-fin'(b, p) { const x = st[p.col][p.id]; cambia({ [p.col]: { [p.id]: { averia: null } } }, `${nombre(p.col, p.id)}: vuelve a estar operativa`, [p.id, x.dron].filter(Boolean)); },
+  'av-fin'({ dataset: { k } }, p) { const x = st[p.col][p.id]; cambia({ [p.col]: { [p.id]: { [k]: null } } }, `${nomAv(p, k)}: vuelve a estar operativa`, [p.id, x.dron].filter(Boolean)); },
   mando(b, p) {
     const m = b.dataset.id, o = m && st.mandos[m].dron;
     if (o && st.drones[o] && !p.m) return va({ ...p, m });
@@ -374,9 +382,9 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   const t = e.target, p = pila.at(-1);
   if (/^f-[ame]$/.test(t.id)) { filtro[t.id[2]] = t.value; pintaVista(); }
-  else if (/^av-/.test(t.id) && p) {
-    const x = st[p.col][p.id], k = t.id.slice(3), v = t.value.trim(); if (!x.averia || x.averia[k] === v) return;
-    cambia({ [p.col]: { [p.id]: { averia: { ...x.averia, [k]: v } } } }, `${nombre(p.col, p.id)}: Inutilizada · ${k === 'nota' ? v || 'sin detalle' : v}`, [p.id, x.dron].filter(Boolean), { quieto: k === 'nota' });
+  else if (t.dataset.av && p) {
+    const x = st[p.col][p.id], { av, k } = t.dataset, v = t.value.trim(); if (!x[k] || x[k][av] === v) return;
+    cambia({ [p.col]: { [p.id]: { [k]: { ...x[k], [av]: v } } } }, `${nomAv(p, k)}: Inutilizada · ${av === 'nota' ? v || 'sin detalle' : v}`, [p.id, x.dron].filter(Boolean), { quieto: av === 'nota' });
   }
   else if (t.id === 's-foto') { if (t.files[0]) foto(t.files[0]); }
   else if (t.id === 'x-file') { if (t.files[0]) importa(t.files[0]); t.value = ''; }

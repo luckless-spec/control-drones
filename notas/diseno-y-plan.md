@@ -8,7 +8,7 @@
 - **Elegido:** página privada en claude.ai con base de datos solo del propietario. Sincroniza móvil y ordenador. Límite: hace falta cobertura para abrirla; si se pierde con ella abierta, los cambios esperan en cola.
 
 **Datos** (documentos `flota/drones`, `flota/mandos`, `flota/baterias`: mapas id → equipo; `historial/<id>`)
-- dron: n, modelo, serie, serie2, asignado, activacion, correo, care, dri, pass, paracaidas, paraSerie, paraCaduca, fts, ftsSerie, averia, notas
+- dron: n, modelo, serie, serie2, asignado, activacion, correo, care, dri, pass, paracaidas, paraSerie, paraCaduca, fts, ftsSerie, paraAveria, ftsAveria, averia, notas
 - mando y batería: cod, modelo, serie, dron (id o null = reserva), averia, notas
 - averia: null o {accion, desde, nota}
 

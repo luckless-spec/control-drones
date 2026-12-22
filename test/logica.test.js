@@ -27,6 +27,8 @@ test('estado del dron', () => {
   const av = { accion: L.ACCIONES[0], desde: '2026-12-22', nota: '' };
   a.equal(L.estadoDron(L.aplica(st, { baterias: { b001: { averia: av } } }), 'd001'), 'aviso');
   a.equal(L.estadoDron(L.aplica(st, { drones: { d001: { averia: av } } }), 'd001'), 'mal');
+  a.equal(L.estadoDron(L.aplica(st, { drones: { d025: { paraAveria: av } } }), 'd025'), 'aviso');
+  a.equal(L.estadoDron(L.aplica(st, { drones: { d001: { paraAveria: av } } }), 'd001'), 'ok'); // no lleva paracaídas
 });
 test('lectura de números de serie', () => {
   a.equal(L.seriales('https://www.dji.com/qr?sn=1581F5EJEMPLO0000003&x=12345678')[0], '1581F5EJEMPLO0000003');

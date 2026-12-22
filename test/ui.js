@@ -56,6 +56,12 @@ const mock = datos => {
   await p.evaluate(() => { D['flota/baterias'] = { ...D['flota/baterias'], b050: { ...D['flota/baterias'].b050, serie: '4ERPM3MEA3TEST' } }; }); await p.uncheck('#c-fts'); await p.check('#c-fts'); await pausa();
   await B('Cerrar').click(); await p.locator('#repes').waitFor(); await foto('11-repes'); await p.locator('#repes').getByRole('button', { name: 'Batería B-050' }).click(); await p.getByText('Número de serie repetido', { exact: true }).waitFor(); await foto('12-repe-ficha');
   await p.fill('#c-serie', ''); await p.locator('#c-serie').blur(); await pausa(); await B('Cerrar').click(); a.equal(await p.locator('#repes').count(), 0); await p.locator('.cas', { hasText: /^3$/ }).click();
+  // paracaídas y FTS averiados
+  await B('Marcar FTS como inutilizada').click(); await p.selectOption('#av-accion-ftsAveria', 'Mandar a servicio técnico'); await p.fill('#av-nota-ftsAveria', 'No dispara'); await p.locator('#av-nota-ftsAveria').blur(); await pausa();
+  a.equal((await D('drones', 'd003')).ftsAveria.nota, 'No dispara'); a.equal((await D('drones', 'd003')).averia, null); await p.locator('#av-nota-ftsAveria').scrollIntoViewIfNeeded(); await foto('13-fts');
+  await B('Cerrar').click(); await p.locator('.cas.aviso', { hasText: /^3$/ }).waitFor(); await p.locator('.cas', { hasText: /^25$/ }).click(); await B('Marcar paracaídas como inutilizada').click(); await pausa(); await B('Cerrar').click();
+  await p.locator('nav button', { hasText: 'Averías' }).click(); a.equal(await p.locator('#vista .it').count(), 3); await foto('14-averias'); await p.locator('#vista .it', { hasText: 'Paracaídas' }).click(); await B('Paracaídas: volver a operativa').click(); await pausa(); a.equal((await D('drones', 'd025')).paraAveria, null); await B('Cerrar').click();
+  await p.locator('nav button', { hasText: 'Inicio' }).click(); await p.getByText('FTS: 1 inutilizada').waitFor(); await p.locator('.cas', { hasText: /^3$/ }).click();
   // sin conexión: el cambio espera y se envía después
   await p.evaluate(() => caido = true); await p.selectOption('#c-asignado', 'UTV 9'); await pausa(); a.equal((await D('drones', 'd003')).asignado, 'Patrulla Cáceres 2'); a.match(await p.textContent('#estado'), /en espera/);
   a.equal(await p.evaluate(() => JSON.parse(localStorage['uas-cola']).length), 1);
