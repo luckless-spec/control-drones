@@ -44,6 +44,7 @@ button:disabled{opacity:.5}
 .et.ok{color:var(--link)}.et.mal{background:var(--mal);color:#fff}.et.aviso{background:var(--av);color:#241a00}
 .nota{background:var(--avbg);color:var(--avink);border-radius:8px;padding:10px 12px;margin:10px 0}.nota.mal{background:var(--malbg);color:var(--malink)}
 .aviso-guardar{width:min(420px,calc(100vw - 32px));height:auto;margin:auto;padding:20px;border-radius:12px}
+.it .repe,.repe{display:block;color:var(--malink);font-weight:600}.nota .link{color:inherit;min-height:36px}
 .pide{border:2px solid var(--mal)}
 .falta{color:var(--avink);font-weight:500}
 dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(680px,100vw);max-width:none;height:100dvh;max-height:none;margin:0 0 0 auto;overflow-y:auto;overscroll-behavior:contain}

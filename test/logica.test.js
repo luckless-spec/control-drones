@@ -35,6 +35,11 @@ test('lectura de números de serie', () => {
   a.equal(L.fiable('6941565999999'), false);
   a.deepEqual(L.duplicado(st, ' 4erpejempl0003 ', 'baterias', 'b001', 'serie').col, 'baterias');
 });
+test('números repetidos', () => {
+  a.deepEqual(L.duplicados(st), []);
+  const r = L.aplica(st, { baterias: { b014: { serie: '4ERPREPE000001' }, b050: { serie: '4erp-repe000001' } }, drones: { d001: { serie2: st.drones.d001.serie } } });
+  a.deepEqual(L.duplicados(r), [{ serie: '4ERPREPE000001', equipos: [{ col: 'baterias', id: 'b014' }, { col: 'baterias', id: 'b050' }] }]);
+});
 test('avisos de caducidad e ids', () => {
   const v = L.avisos(st, '2026-12-22');
   a.deepEqual(v.filter(x => x.dias < 0).map(x => x.n).sort((x, y) => x - y), [2, 18, 19]);

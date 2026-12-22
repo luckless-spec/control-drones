@@ -57,10 +57,8 @@ function leeLibro(wb) {
     return r;
   }
   const mandos = equipos(hm, 'M', 2, 'mandos'), baterias = equipos(hb, 'B', 3, 'baterías');
-  const st = { drones, mandos, baterias }, vistos = {};
-  for (const c of L.COLS) for (const x of L.lista(st, c)) for (const k of ['serie', 'paraSerie', 'ftsSerie']) if (x[k]) {
-    const n = x.cod || 'Dron ' + x.n; if (vistos[x[k]]) avisos.push(`El número ${x[k]} está en ${vistos[x[k]]} y en ${n}.`); else vistos[x[k]] = n;
-  }
+  const st = { drones, mandos, baterias };
+  for (const d of L.duplicados(st)) avisos.push(`El número ${d.serie} está repetido en ${d.equipos.map(e => st[e.col][e.id].cod || 'Dron ' + st[e.col][e.id].n).join(' y ')}.`);
   const historial = (filas('Historial') || []).filter(f => f.v('FECHA') instanceof Date && f.v('CAMBIO')).map((f, i) => {
     const t = f.v('FECHA').getTime(); // la hora se guardó como hora local
     return { id: 'i' + String(i).padStart(5, '0'), t: t + new Date(t).getTimezoneOffset() * 6e4, txt: txt(f.v('CAMBIO')), refs: txt(f.v('EQUIPOS')).split(',').map(s => refs[s.trim().toUpperCase()]).filter(Boolean) };

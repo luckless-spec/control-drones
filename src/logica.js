@@ -65,6 +65,13 @@
     return null;
   }
 
+  // Todos los números que están en más de un equipo
+  function duplicados(st) {
+    const m = new Map();
+    for (const col of COLS) for (const x of lista(st, col)) for (const s of new Set(CAMPOS_SERIE[col].map(k => normaliza(x[k])).filter(Boolean))) m.set(s, [...(m.get(s) || []), { col, id: x.id }]);
+    return [...m].filter(([, e]) => e.length > 1).map(([serie, equipos]) => ({ serie, equipos }));
+  }
+
   // 'mal' = inutilizado; 'aviso' = vuela, pero le falla el mando o alguna batería
   function estadoDron(st, id) {
     if (st.drones[id]?.averia) return 'mal';
@@ -101,6 +108,6 @@
     return r.sort((a, b) => a.dias - b.dias);
   }
 
-  const L = { ASIGNACIONES, ACCIONES, MODELOS, COLS, lista, de, aplica, inverso, normaliza, seriales, fiable, duplicado, estadoDron, cambiaMando, nuevoId, hoyISO, dias, fecha, avisos };
+  const L = { ASIGNACIONES, ACCIONES, MODELOS, COLS, lista, de, aplica, inverso, normaliza, seriales, fiable, duplicado, duplicados, estadoDron, cambiaMando, nuevoId, hoyISO, dias, fecha, avisos };
   if (typeof module !== 'undefined') module.exports = L; else G.L = L;
 })(globalThis);

@@ -6,7 +6,7 @@ const UNO = { drones: 'Dron', mandos: 'Mando', baterias: 'Batería' };
 const LOCAL = typeof Local !== 'undefined' ? Local : null; // solo en la versión independiente
 let db, sample, downloads, conFotos = false;
 let base = { drones: null, mandos: null, baterias: null }, st = { drones: {}, mandos: {}, baterias: {} }, hist = [];
-let cola = [], enviando = false, tab = 'inicio', filtro = {}, pila = [], scan = null, verPass = false, vacio = false;
+let cola = [], enviando = false, tab = 'inicio', filtro = {}, pila = [], repes = [], scan = null, verPass = false, vacio = false;
 
 /* ---------- guardar y sincronizar ---------- */
 const listo = () => L.COLS.every(c => base[c]);
@@ -16,6 +16,7 @@ function recalcula() {
   let r = { drones: base.drones || {}, mandos: base.mandos || {}, baterias: base.baterias || {} };
   for (const c of cola) if (c.patch) r = L.aplica(r, c.patch);
   st = r;
+  repes = L.duplicados(st);
 }
 function estado(txt) { $('#estado').textContent = txt; }
 function pintaEstado(aviso) {
@@ -58,10 +59,10 @@ async function envia() {
 addEventListener('online', envia);
 
 let tToast;
-function avisa(txt, deshacer) {
+function avisa(txt, deshacer, boton = 'Deshacer') {
   const t = $('#toast'); t.textContent = '';
   const s = document.createElement('span'); s.textContent = txt; t.append(s);
-  if (deshacer) { const b = document.createElement('button'); b.textContent = 'Deshacer'; b.onclick = () => { t.hidden = true; deshacer(); }; t.append(b); }
+  if (deshacer) { const b = document.createElement('button'); b.textContent = boton; b.onclick = () => { t.hidden = true; deshacer(); }; t.append(b); }
   (ficha.open ? ficha : document.body).append(t); t.hidden = false; clearTimeout(tToast); tToast = setTimeout(() => t.hidden = true, 7000);
 }
 
@@ -69,6 +70,9 @@ function avisa(txt, deshacer) {
 const nombre = (col, id) => { const x = st[col][id]; return !x ? UNO[col] + ' eliminado' : col === 'drones' ? 'Dron ' + x.n : `${UNO[col]} ${x.cod}`; };
 const donde = d => d && st.drones[d] ? `Dron ${st.drones[d].n} · ${st.drones[d].asignado}` : 'En reserva';
 const serieH = s => s ? `<span class="mono">${esc(s)}</span>` : '<span class="falta">Nº de serie pendiente</span>';
+const conQuien = id => repes.flatMap(r => r.equipos.some(e => e.id === id) ? r.equipos.filter(e => e.id !== id).map(e => ({ ...e, serie: r.serie })) : []);
+const repeH = id => conQuien(id).length ? '<small class="repe">Nº de serie repetido</small>' : '';
+const repeFicha = id => { const l = conQuien(id); return l.length ? `<div class="nota mal"><strong>Número de serie repetido</strong>${l.map(e => `<br><span class="mono">${esc(e.serie)}</span> también está en <button class="link" data-a="abre" data-col="${e.col}" data-id="${esc(e.id)}">${esc(nombre(e.col, e.id))}</button>`).join('')}<br>Mira las etiquetas y corrige el que esté mal.</div>` : ''; };
 const etq = e => ({ ok: '<span class="et ok">Operativa</span>', mal: '<span class="et mal">Inutilizada</span>', aviso: '<span class="et aviso">Con avería parcial</span>' })[e];
 const est = (col, x) => col === 'drones' ? L.estadoDron(st, x.id) : x.averia ? 'mal' : 'ok';
 const ops = (l, sel) => l.map(([v, t]) => `<option value="${esc(v)}"${v === sel ? ' selected' : ''}>${esc(t)}</option>`).join('');
@@ -79,7 +83,7 @@ const cuando = t => new Date(t).toLocaleString('es-ES', { dateStyle: 'short', ti
 function item(col, x) {
   const e = est(col, x), d = col === 'drones';
   const l2 = d ? `${esc(x.modelo)} · ${L.de(st, 'baterias', x.id).length} baterías${x.paracaidas ? ' · Paracaídas' : ''}${x.fts ? ' · FTS' : ''}` : esc(donde(x.dron));
-  return `<li><button class="it ${e}" data-a="abre" data-col="${col}" data-id="${esc(x.id)}"><b>${esc(d ? x.n : x.cod)}</b><span>${d ? esc(x.asignado) : serieH(x.serie)}<small>${l2}</small>${d ? `<small>${serieH(x.serie)}</small>` : `<small>${esc(x.modelo)}</small>`}${x.averia ? `<small><strong>${esc(accion(x))}</strong></small>` : ''}</span>${etq(e)}</button></li>`;
+  return `<li><button class="it ${e}" data-a="abre" data-col="${col}" data-id="${esc(x.id)}"><b>${esc(d ? x.n : x.cod)}</b><span>${d ? esc(x.asignado) : serieH(x.serie)}<small>${l2}</small>${d ? `<small>${serieH(x.serie)}</small>` : `<small>${esc(x.modelo)}</small>`}${x.averia ? `<small><strong>${esc(accion(x))}</strong></small>` : ''}${repeH(x.id)}</span>${etq(e)}</button></li>`;
 }
 const histH = l => l.length ? `<ul class="hist">${l.map(h => `<li><time>${esc(cuando(h.t))}</time>${esc(h.txt)}</li>`).join('')}</ul>` : '<p>Aún no hay cambios anotados.</p>';
 
@@ -109,7 +113,7 @@ const filtra = col => L.lista(st, col).filter(x => {
   // «utv 8» o «dron 3» se buscan como expresión; un número corto suelto, como palabra entera
   return (filtro.q.toLowerCase().match(/(?:utv|dron|badajoz|c[aá]ceres)\s+\d+|\S+/g) || []).every(p => /^\d{1,2}$|\s\d+$/.test(p) ? ` ${t} `.includes(` ${p.replace(/\s+/, ' ')} `) : t.includes(p));
 });
-const filaS = (col, id, t, s, mal) => `<li><button class="ns${mal ? ' mal' : ''}" data-a="abre" data-col="${col}" data-id="${esc(id)}"><span>${esc(t)}</span>${s ? `<b class="mono">${esc(s)}</b>` : '<em class="falta">Pendiente</em>'}</button></li>`;
+const filaS = (col, id, t, s, mal) => `<li><button class="ns${mal ? ' mal' : ''}" data-a="abre" data-col="${col}" data-id="${esc(id)}"><span>${esc(t)}${s && repes.some(r => r.serie === L.normaliza(s)) ? '<small class="repe">Repetido</small>' : ''}</span>${s ? `<b class="mono">${esc(s)}</b>` : '<em class="falta">Pendiente</em>'}</button></li>`;
 function seriesH() {
   const ds = filtra('drones'), suelto = ['mandos', 'baterias'].flatMap(c => filtra(c).filter(x => !st.drones[x.dron]).map(x => filaS(c, x.id, nombre(c, x.id), x.serie, x.averia)));
   return `<p style="margin-top:12px">Toca un número para abrir el equipo, corregirlo o escanearlo.</p>` + ds.map(d => `<section class="grupo"><h3>Dron ${esc(d.n)} · ${esc(d.modelo)}<small>${esc(d.asignado)}</small></h3><ul>${[
@@ -126,7 +130,7 @@ function pintaVista() {
     const sin = c.baterias.filter(b => !b.serie).length + c.mandos.filter(b => !b.serie).length + c.drones.filter(b => !b.serie).length;
     const num = (k, t) => `<div><strong>${c[k].length - malos(c[k])}</strong>${t}<br>${malos(c[k]) ? `<em>${malos(c[k])} inutilizada${malos(c[k]) > 1 ? 's' : ''}</em>` : ''}</div>`;
     const aviso = L.avisos(st, L.hoyISO());
-    vista.innerHTML = `${LOCAL ? LOCAL.recordatorio() : ''}<div class="nums">${num('drones', 'drones operativos')}${num('mandos', 'mandos operativos')}${num('baterias', 'baterías operativas')}</div>
+    vista.innerHTML = `${LOCAL ? LOCAL.recordatorio() : ''}${repes.length ? `<div class="nota mal" id="repes"><strong>${repes.length === 1 ? 'Hay un número de serie repetido' : `Hay ${repes.length} números de serie repetidos`}</strong>${repes.map(r => `<br><span class="mono">${esc(r.serie)}</span>: ${r.equipos.map(e => `<button class="link" data-a="abre" data-col="${e.col}" data-id="${esc(e.id)}">${esc(nombre(e.col, e.id))}</button>`).join(' y ')}`).join('')}</div>` : ''}<div class="nums">${num('drones', 'drones operativos')}${num('mandos', 'mandos operativos')}${num('baterias', 'baterías operativas')}</div>
       <button class="grande" data-a="tab" data-id="series" style="margin:0 0 18px">Ver todos los números de serie</button>
       <div class="tablero">${L.ASIGNACIONES.flatMap(g => g[1]).map(a => { const l = c.drones.filter(d => d.asignado === a); return `<section class="uni${l.length > 4 ? ' gr' : ''}"><h3>${esc(a)}</h3><div>${l.map(d => { const e = L.estadoDron(st, d.id); return `<button class="cas ${e}" data-a="abre" data-col="drones" data-id="${esc(d.id)}" aria-label="Dron ${esc(d.n)}, ${e === 'mal' ? 'inutilizada' : e === 'aviso' ? 'con avería parcial' : 'operativa'}">${esc(d.n)}</button>`; }).join('') || '<span>Sin drones</span>'}</div></section>`; }).join('')}</div>
       ${aviso.length ? `<h2>Caducidades</h2><ul class="lista">${aviso.map(x => `<li><button class="it sin ${x.dias < 0 ? 'mal' : ''}" data-a="abre" data-col="drones" data-id="${esc(x.id)}"><b>${esc(x.n)}</b><span>${x.que} · ${L.fecha(x.fecha)}</span><span class="et ${x.dias < 0 ? 'mal' : 'aviso'}">${x.dias < 0 ? 'Caducado' : x.dias === 0 ? 'Hoy' : 'Quedan ' + x.dias + ' días'}</span></button></li>`).join('')}</ul>` : ''}
@@ -151,7 +155,7 @@ function averiaH(x) {
     <label class="c">Acción a seguir<select id="av-accion"${x.averia.accion ? '' : ' class="pide"'}>${x.averia.accion ? '' : '<option value="">Elige una acción…</option>'}${ops(L.ACCIONES.map(a => [a, a]), x.averia.accion)}</select></label>
     <label class="c">Qué le pasa (opcional)<textarea id="av-nota">${esc(x.averia.nota)}</textarea></label><p>Se guarda solo.</p><button data-a="av-fin">Volver a operativa</button>`;
 }
-const mini = (col, x) => `<li><button class="it sin ${x.averia ? 'mal' : ''}" data-a="abre" data-col="${col}" data-id="${esc(x.id)}"><b>${esc(x.cod)}</b><span>${serieH(x.serie)}${x.averia ? `<small>${esc(accion(x))}</small>` : ''}</span>${x.averia ? etq('mal') : ''}</button></li>`;
+const mini = (col, x) => `<li><button class="it sin ${x.averia ? 'mal' : ''}" data-a="abre" data-col="${col}" data-id="${esc(x.id)}"><b>${esc(x.cod)}</b><span>${serieH(x.serie)}${x.averia ? `<small>${esc(accion(x))}</small>` : ''}${repeH(x.id)}</span>${x.averia ? etq('mal') : ''}</button></li>`;
 const PAG = {
   drones(p, x) {
     const m = L.de(st, 'mandos', x.id), b = L.de(st, 'baterias', x.id), n = b.filter(y => !y.averia).length;
@@ -213,6 +217,7 @@ function pintaFicha() {
   if (p.id && p.col && !st[p.col][p.id]) { pila.pop(); return pintaFicha(); }
   const x = p.col && p.id ? { id: p.id, ...st[p.col][p.id] } : null, eq = p.t === 'drones' || p.t === 'equipo';
   let [tit, h] = PAG[p.t](p, x, p.col);
+  if (eq) h = repeFicha(p.id) + h;
   if (eq) h += `<label class="c">Observaciones<textarea id="c-notas" data-c="notas">${esc(x.notas)}</textarea></label><hr><h3>Últimos cambios</h3>${histH(hist.filter(y => y.refs?.includes(p.id)).slice(0, 15))}
     ${p.borra ? `<div class="nota mal">Se quitará de la app y del Excel. ${p.col === 'drones' ? 'Su mando y sus baterías pasarán a la reserva. ' : ''}Si está averiado, es mejor marcarlo como «Desechada».</div><div class="fila"><button class="rojo" data-a="borra-si">Eliminar</button><button data-a="borra-no">Cancelar</button></div>` : '<button class="link" data-a="borra">Eliminar este equipo</button>'}`;
   const y = ficha.scrollTop, misma = ficha.dataset.p === p.t + p.id;
@@ -246,7 +251,7 @@ function pon(col, id, k, v, quieto) {
   if (/serie/i.test(k)) {
     v = L.normaliza(v); if (v === (x[k] ?? '')) return true;
     const dup = L.duplicado(st, v, col, id, k);
-    if (dup) { avisa(`Ese número ya lo tiene ${nombre(dup.col, dup.id)}. No se ha guardado.`); return false; }
+    if (dup) { avisa(`Número repetido: ya lo tiene ${nombre(dup.col, dup.id)}${dup.col !== 'drones' && st[dup.col][dup.id].dron ? ` (dron ${st.drones[st[dup.col][dup.id].dron]?.n})` : ''}. No se ha guardado.`, dup.id !== id && (() => { Escaner.para(); HAZ.abre({ dataset: dup }); }), 'Ver'); return false; }
   }
   if (k === 'asignado') txt = `${n}: pasa de ${x[k]} a ${v}`;
   else if (k === 'dron') { v = v || null; txt = `${n}: pasa de ${donde(x.dron)} a ${donde(v)}`; refs = [id, x.dron, v].filter(Boolean); }

@@ -45,12 +45,17 @@ const mock = datos => {
   await B('Escanear').click(); await p.setInputFiles('#s-foto', OUT + '/qr.png'); await p.locator('.cand').waitFor(); a.equal(await p.inputValue('#s-val'), '4ERPM3MEA3TEST'); await foto('5-escaner');
   await B('Guardar número').click(); await pausa(); a.equal((await D('baterias', 'b014')).serie, '4ERPM3MEA3TEST');
   await B('Volver').click(); await p.locator('dialog .it', { hasText: 'B-015' }).click(); await B('Escanear').click(); await p.fill('#s-val', '4erpm3mea3test'); await B('Guardar número').click(); await pausa(); a.equal((await D('baterias', 'b015')).serie, '');
+  await p.getByText(/Número repetido: ya lo tiene Batería B-014 \(dron 3\)/).waitFor(); await B('Ver').click(); await p.locator('.cab', { hasText: 'B-014' }).waitFor(); await B('Volver').click();
   await p.setInputFiles('#s-foto', SRC + '/logo.png'); await p.locator('.cand', { hasText: '4ERPN5FEA1234X' }).waitFor({ timeout: 60000 }); await B('Guardar número').click(); await pausa(); a.equal((await D('baterias', 'b015')).serie, '4ERPN5FEA1234X');
   // cámara en directo no disponible → sigue funcionando
   await B('Escanear').click(); if (await B('Leer QR en directo').count()) { await B('Leer QR en directo').click(); await p.getByText(/no se puede usar la cámara/).waitFor(); } await B('Volver').click();
   // mover batería y añadir nuevas
   await p.selectOption('#c-dron', 'd005'); await pausa(); a.equal((await D('baterias', 'b015')).dron, 'd005');
   await B('Volver').click(); await B('Añadir baterías').click(); await p.fill('#n-cuantas', '2'); await B('Añadir al dron').click(); await pausa(); a.equal((await D('baterias', 'b122')).dron, 'd003');
+  // repetidos que ya venían en los datos: se ven en Inicio, en la lista y en la ficha, y desaparecen al corregirlos
+  await p.evaluate(() => { D['flota/baterias'] = { ...D['flota/baterias'], b050: { ...D['flota/baterias'].b050, serie: '4ERPM3MEA3TEST' } }; }); await p.uncheck('#c-fts'); await p.check('#c-fts'); await pausa();
+  await B('Cerrar').click(); await p.locator('#repes').waitFor(); await foto('11-repes'); await p.locator('#repes').getByRole('button', { name: 'Batería B-050' }).click(); await p.getByText('Número de serie repetido', { exact: true }).waitFor(); await foto('12-repe-ficha');
+  await p.fill('#c-serie', ''); await p.locator('#c-serie').blur(); await pausa(); await B('Cerrar').click(); a.equal(await p.locator('#repes').count(), 0); await p.locator('.cas', { hasText: /^3$/ }).click();
   // sin conexión: el cambio espera y se envía después
   await p.evaluate(() => caido = true); await p.selectOption('#c-asignado', 'UTV 9'); await pausa(); a.equal((await D('drones', 'd003')).asignado, 'Patrulla Cáceres 2'); a.match(await p.textContent('#estado'), /en espera/);
   a.equal(await p.evaluate(() => JSON.parse(localStorage['uas-cola']).length), 1);
